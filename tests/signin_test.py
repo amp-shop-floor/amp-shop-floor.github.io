@@ -46,8 +46,9 @@ class Microsoft:
             path = url.path.strip("/") or "index.html"
             body = (WEB / path).read_text(encoding="utf-8")
             if path == "config.js":
-                body = body.replace("tenantId: ''", f"tenantId: '{TENANT}'").replace("clientId: ''", f"clientId: '{CLIENT}'")
-                body = body.replace("driveId: ''", "driveId: 'b!made-up'").replace("minutesBetweenSignInTries: 15", "minutesBetweenSignInTries: 0.05")
+                for name, value in (("tenantId", TENANT), ("clientId", CLIENT), ("driveId", "b!made-up")):
+                    body = re.sub(name + ": '[^']*'", f"{name}: '{value}'", body)
+                body = body.replace("minutesBetweenSignInTries: 15", "minutesBetweenSignInTries: 0.05")
                 body = body.replace("secondsBeforeRetry: 60", "secondsBeforeRetry: 1")
             return route.fulfill(content_type=mimetypes.guess_type(path)[0] or "text/html", body=body)
         if not self.online:

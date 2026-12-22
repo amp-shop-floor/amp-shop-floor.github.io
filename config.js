@@ -2,7 +2,7 @@
 export const config = {
   // Microsoft 365. Empty means the page shows made-up data. The steps are in the publisher's set-up guide.
   tenantId: '',                // Directory (tenant) ID
-  clientId: '',                // Application (client) ID of the page's app registration
+  clientId: '01eb1005-ad21-4c1d-b786-91ba3d3ad4df',                // Application (client) ID of the page's app registration
   files: {                     // where each file is. The publisher's check_access prints the driveId
     'shopfloor.json': { driveId: '', path: 'shopfloor.json' },
   },
