@@ -34,8 +34,10 @@ class Microsoft:
         self.valid = set()            # access tokens Graph accepts
         self.graph_status = 200
         self.online = True
+        self.no_link = False
         self.prompts, self.nonces, self.made = [], {}, 0
         self.job = "Teapot"
+        self.strays = []              # requests for files the page doesn't have
 
     def answer(self, route):
         request = route.request
@@ -44,6 +46,9 @@ class Microsoft:
         send = lambda body, status=200: route.fulfill(status=status, headers=cors, content_type="application/json", body=json.dumps(body))
         if request.url.startswith(HOME):
             path = url.path.strip("/") or "index.html"
+            if not (WEB / path).is_file():
+                self.strays.append(path)
+                return route.fulfill(status=404, body="")
             body = (WEB / path).read_text(encoding="utf-8")
             if path == "config.js":
                 for name, value in (("tenantId", TENANT), ("clientId", CLIENT), ("driveId", "b!made-up")):
@@ -94,6 +99,9 @@ class Microsoft:
             assert "/drives/b!made-up/root:/shopfloor.json" in request.url.replace("%21", "!"), request.url
             if self.graph_status != 200:
                 return send({}, self.graph_status)
+            # The real Graph leaves the link out, without an error, if it's asked for with $select and not select
+            if self.no_link or "$select" in request.url.replace("%24", "$"):
+                return send({"id": "1"})
             return send({"id": "1", "@microsoft.graph.downloadUrl": "https://example.sharepoint.com/download?key=1"})
         if url.netloc == "example.sharepoint.com":
             assert "authorization" not in request.headers
@@ -177,6 +185,13 @@ def main():
             page = visit(m)
             wait(page, words)
             check(f"no access ({status}): message and no data", "Teapot" not in page.content())
+
+        # SharePoint answers but gives no download link
+        m = Microsoft()
+        m.session = m.no_link = True
+        page = visit(m)
+        wait(page, "didn't give the page a link")
+        check("no download link: says so, and doesn't ask for 'undefined'", not m.strays, m.strays)
 
         # the TV
         m = Microsoft()

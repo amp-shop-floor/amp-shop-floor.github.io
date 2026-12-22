@@ -101,8 +101,9 @@ async function graph(path, bearer) {
 export async function readFile(file, beforeLeaving) {
   const place = config.files[file];
   try { await start(); } catch { throw new DataProblem('unreachable'); }
-  // Two steps: ask Graph for a short-lived download link, then fetch the file from it
-  const path = `/drives/${encodeURIComponent(place.driveId)}/root:/${encodeURIComponent(place.path)}?$select=id,@microsoft.graph.downloadUrl`;
+  // Two steps: ask Graph for a short-lived download link, then fetch the file from it.
+  // It has to be "select", as in Microsoft's example. With "$select" the link is left out.
+  const path = `/drives/${encodeURIComponent(place.driveId)}/root:/${encodeURIComponent(place.path)}?select=id,@microsoft.graph.downloadUrl`;
   let reply = await graph(path, await token(false, beforeLeaving));
   if (reply.status === 401) reply = await graph(path, await token(true, beforeLeaving));
   if (reply.status === 401) throw new DataProblem('signed-out');
@@ -110,11 +111,11 @@ export async function readFile(file, beforeLeaving) {
   if (reply.status === 404) throw new DataProblem('not-found');
   if (!reply.ok) throw new DataProblem('unreachable');
 
+  let link;
+  try { link = (await reply.json())['@microsoft.graph.downloadUrl']; } catch { /* handled below */ }
+  if (!link) throw new DataProblem('no-link');
   let contents;
-  try {
-    const link = (await reply.json())['@microsoft.graph.downloadUrl'];
-    contents = await get(link);
-  } catch { throw new DataProblem('unreachable'); }
+  try { contents = await get(link); } catch { throw new DataProblem('unreachable'); }
   if (contents.status === 403) throw new DataProblem('no-access');
   if (!contents.ok) throw new DataProblem('unreachable');
   try { return await contents.json(); } catch { throw new DataProblem('bad-data'); }
