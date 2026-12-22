@@ -34,7 +34,6 @@ class Microsoft:
         self.valid = set()            # access tokens Graph accepts
         self.graph_status = 200
         self.online = True
-        self.no_link = False
         self.prompts, self.nonces, self.made = [], {}, 0
         self.job = "Teapot"
         self.strays = []              # requests for files the page doesn't have
@@ -96,16 +95,14 @@ class Microsoft:
         if url.netloc == "graph.microsoft.com":
             if request.headers.get("authorization", "").removeprefix("Bearer ") not in self.valid:
                 return send({}, 401)
-            assert "/drives/b!made-up/root:/shopfloor.json" in request.url.replace("%21", "!"), request.url
             if self.graph_status != 200:
                 return send({}, self.graph_status)
-            # The real Graph leaves the link out, without an error, if it's asked for with $select and not select
-            if self.no_link or "$select" in request.url.replace("%24", "$"):
-                return send({"id": "1"})
-            return send({"id": "1", "@microsoft.graph.downloadUrl": "https://example.sharepoint.com/download?key=1"})
-        if url.netloc == "example.sharepoint.com":
-            assert "authorization" not in request.headers
+            # Anything but contentStream would lead to a pre-authenticated link, which Microsoft is retiring
+            if not request.url.replace("%21", "!").endswith("/drives/b!made-up/root:/shopfloor.json:/contentStream"):
+                self.strays.append(url.path)
+                return send({}, 400)
             return send(self.data())
+        self.strays.append(url.netloc)
         print("   unexpected request:", url.netloc, url.path)
         return route.abort()
 
@@ -177,6 +174,7 @@ def main():
         page.wait_for_timeout(2000)
         check("different account: Microsoft asks which one", m.prompts[-1] == "select_account", m.prompts)
         check("no page errors or blocked requests", not page.problems, page.problems)
+        check("only ever talks to its own site, Microsoft's sign-in and Graph", not m.strays, m.strays)
 
         # an AMP account with no access, from the start
         for status, words in ((403, "doesn't have access"), (404, "can't be found")):
@@ -185,13 +183,6 @@ def main():
             page = visit(m)
             wait(page, words)
             check(f"no access ({status}): message and no data", "Teapot" not in page.content())
-
-        # SharePoint answers but gives no download link
-        m = Microsoft()
-        m.session = m.no_link = True
-        page = visit(m)
-        wait(page, "didn't give the page a link")
-        check("no download link: says so, and doesn't ask for 'undefined'", not m.strays, m.strays)
 
         # the TV
         m = Microsoft()
