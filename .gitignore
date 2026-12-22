@@ -1,0 +1,5 @@
+# AMP data must never be in this repo
+*.json
+*.xlsx
+*.xlsm
+*.log

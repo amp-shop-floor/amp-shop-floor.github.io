@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Shop floor</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1 id="title">Shop floor</h1>
+  <div class="right"><span id="clock"></span><span class="dots"><span></span><span></span></span></div>
+</header>
+<div class="bar"><i id="progress"></i></div>
+<div id="notices" role="status"></div>
+<main>
+  <p id="message" hidden></p>
+  <section class="screen" id="s1">
+    <h2>Job status</h2>
+    <table id="jobs"><colgroup>
+      <col class="c-pri"><col class="c-job"><col class="c-cust"><col class="c-fat"><col class="c-ship">
+      <col class="c-sat"><col class="c-fin"><col class="c-late"><col class="c-over"><col class="c-status"></colgroup>
+      <thead><tr><th>Pri</th><th>Job</th><th>Customer</th><th>FAT due</th><th>Ready to ship</th><th>SAT due</th>
+      <th>Finish</th><th>Wks late</th><th>Past SAT</th><th>Status</th></tr></thead><tbody></tbody></table>
+  </section>
+  <section class="screen" id="s2">
+    <h2>Who's on what</h2>
+    <div class="scroll"><table id="who"><thead></thead><tbody></tbody></table></div>
+  </section>
+</main>
+<footer id="age"></footer>
+</body>
+</html>

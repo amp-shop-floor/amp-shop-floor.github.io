@@ -1,0 +1,70 @@
+:root{--bg:#0f1720;--ink:#f2f5f8;--mute:#9fb0c2;--line:#2a3a4c;--red:#e5484d;--amber:#f5a524;--green:#3fb950;--yellow:#ffe14d;--navy:#1f3864}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem 1rem;background:var(--navy)}
+h1{font-size:1.2rem;margin:0}h2{font-size:1.1rem;margin:1.4rem 0 .5rem}
+.right{color:#dfe7f0;white-space:nowrap}
+.dots,.bar{display:none}
+main{padding:0 1rem 1rem}
+#message{font-size:1.3rem;text-align:center;padding:15vh 1rem}
+.empty .screen{visibility:hidden}
+#notices div{padding:.5rem 1rem;font-weight:700}
+#notices .bad{background:var(--red);color:#fff}#notices .warn{background:var(--amber);color:#111}
+footer{padding:.6rem 1rem;color:var(--mute);font-size:.85rem}
+
+/* both tables */
+table{width:100%;border-collapse:collapse}
+th{color:var(--mute);text-align:left;font-weight:600;border-bottom:2px solid var(--line)}
+#jobs th,#jobs td{padding:.4em .5em}#jobs td{border-bottom:1px solid var(--line)}
+td.job{font-weight:700}td.job i{display:inline-block;width:.45em;height:1.1em;vertical-align:middle;margin-right:.5em;border-radius:2px}
+td.st{font-size:.85em;line-height:1.2}
+.pill{display:inline-block;padding:.15em .6em;border-radius:.3em;font-weight:700;font-size:1.1em}
+.short .pill{background:var(--red);color:#fff}.late .pill{background:var(--amber);color:#111}.ok .pill{background:var(--green);color:#06210c}
+.tbc .pill{background:#e8d27a;color:#111}.off .pill{background:#3a4756;color:#cfd8e3}
+td.late{color:var(--amber);font-weight:700}td.over{color:#ff8b8f;font-weight:700}
+#who th{text-align:center}#who td{text-align:center;border-bottom:1px solid #223042;white-space:nowrap}
+#who th,#who td{padding:.3em .4em}
+#who .nm,#who .tr{text-align:left}#who td.nm{font-weight:700}#who td.tr{color:var(--mute);font-size:.85em}
+#who th.today{color:#fff;background:#24476e}#who .mon{border-left:3px solid #5b6e99}
+#who td.job{color:#111;font-weight:600}#who td.hol{background:var(--yellow);color:#5a4500;font-weight:700}
+#who td.free{background:#fff;color:#333}#who td.other{background:#2b3846;color:#b8c5d3}
+#who td.left,#who td.shut{background:#0b1118}#who td.we{background:#111a24}
+
+/* phones and laptops: the people table scrolls sideways and the names stay put */
+body:not(.tv) .scroll{overflow-x:auto}
+body:not(.tv) #who .nm{position:sticky;left:0;background:var(--bg)}
+body:not(.tv) #who td:not(.nm):not(.tr){min-width:6.5em}
+
+/* phones: each job is a card */
+@media (max-width:800px){
+  body:not(.tv) .right{font-size:.85rem}
+  body:not(.tv) #jobs colgroup,body:not(.tv) #jobs thead{display:none}
+  body:not(.tv) #jobs,body:not(.tv) #jobs tbody{display:block}
+  body:not(.tv) #jobs tr{display:grid;grid-template-columns:1fr 1fr;padding:.7rem 0;border-bottom:1px solid var(--line)}
+  body:not(.tv) #jobs td{border:0;padding:.2rem 0}
+  body:not(.tv) #jobs td.job,body:not(.tv) #jobs td.cust,body:not(.tv) #jobs td.st{grid-column:1/-1}
+  body:not(.tv) #jobs td.job{font-size:1.15rem;order:-2}body:not(.tv) #jobs td.cust{color:var(--mute);order:-1}
+  body:not(.tv) #jobs td.st{font-size:.95rem;padding-top:.4rem}
+  body:not(.tv) #jobs td[data-label]:not(:empty)::before{content:attr(data-label) ": ";color:var(--mute);font-weight:400}
+  body:not(.tv) #jobs td:empty{display:none}
+  body:not(.tv) #who .tr{display:none}
+}
+
+/* the TV: full screen, one table at a time */
+.tv{height:100vh;overflow:hidden;display:flex;flex-direction:column;cursor:none}
+.tv header{height:7vh;padding:0 2vw;flex:none}.tv h1{font-size:2.6vh}.tv h2{display:none}
+.tv .right{display:flex;gap:2vw;align-items:center;font-size:2.2vh}
+.tv .dots{display:block}.dots span{display:inline-block;width:1.2vh;height:1.2vh;border-radius:50%;background:#6b7f99;margin-left:.6vh}.dots .on{background:#fff}
+.tv .bar{display:block;height:.6vh;background:#0b1118;flex:none}.bar i{display:block;height:100%;width:0;background:#5aa9ff}
+.tv #notices{flex:none}.tv #notices div{font-size:2.2vh;padding:.6vh 2vw}
+.tv main{position:relative;flex:1;min-height:0;padding:0}
+.tv #message{font-size:4vh}
+.tv .screen{position:absolute;inset:0;padding:1vh 1.5vw 0;overflow:hidden;opacity:0;transition:opacity .8s}.tv .screen.on{opacity:1}
+.tv footer{flex:none;height:3vh;padding:0 1.5vw;font-size:1.6vh;line-height:3vh;text-align:right}
+.tv table{table-layout:fixed}
+.tv #jobs th{font-size:.8em;padding:.8vh .5vw}.tv #jobs td{padding:.35em .5vw}
+.tv #jobs td:not(.st){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv .c-pri{width:3%}.tv .c-job{width:14%}.tv .c-cust{width:17%}.tv .c-fat,.tv .c-sat{width:8.5%}.tv .c-ship{width:9.5%}
+.tv .c-fin{width:8.5%}.tv .c-late{width:5%}.tv .c-over{width:6%}.tv .c-status{width:20%}
+.tv #who th{font-size:.95em;padding:.4vh .2vw}.tv #who td{font-size:.9em;padding:.12em .2vw;overflow:hidden;text-overflow:ellipsis}
+.tv #who th.nm{width:12%}.tv #who th.tr{width:8%}.tv #who td.nm{font-size:1em}.tv #who td.tr{font-size:.85em}
