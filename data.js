@@ -1,24 +1,28 @@
-// Gets the data. The SharePoint sign-in and reading will be added here, and nothing else needs to change.
+// Gets the data: from SharePoint once the page is set up, or made-up data for trying it out.
+import { config } from './config.js';
+import { DataProblem, problemText } from './problem.js';
 import { makeSample } from './sample.js';
-
-export class DataProblem extends Error {
-  constructor(kind) { super(kind); this.kind = kind; }
-}
-
-export const problemText = {
-  'signed-out': "You're signed out. Sign in with your work account to see this page.",
-  'no-access': "Your account doesn't have access to this page. Ask IT to add you.",
-  'unreachable': "Can't reach the data. Check the network connection.",
-  'bad-data': "The data can't be read. It may need a newer version of this page.",
-};
+import { readFile, signIn } from './signin.js';
 
 const options = new URLSearchParams(location.search);
 const onThisPc = ['localhost', '127.0.0.1'].includes(location.hostname);
+const setUp = Boolean(config.tenantId && config.clientId);
+// Microsoft sends people back to the plain address, so its answer in the # part also means "live"
+const back = /[#&](code|error)=/.test(location.hash) && /[#&]state=/.test(location.hash);
+
+// On the real address, always the real data. On this PC, only when asked for with ?data=live
+export const live = setUp && (!onThisPc || options.get('data') === 'live' || back);
+const local = onThisPc && options.get('data') === 'local';
+export const madeUp = !live && !local;
+export { signIn };
 
 // Each screen says which file it wants, so a later screen can have its own file and its own access.
-export async function getData(file) {
+// beforeLeaving is called just before the page goes to Microsoft to renew the sign-in.
+export async function getData(file, beforeLeaving) {
+  if (live) return readFile(file, beforeLeaving);
+
   // Testing on this PC: ?data=local shows what the publisher has just written
-  if (onThisPc && options.get('data') === 'local') {
+  if (local) {
     let response;
     try {
       response = await fetch('local-data/' + file, { cache: 'no-store', signal: AbortSignal.timeout(20000) });

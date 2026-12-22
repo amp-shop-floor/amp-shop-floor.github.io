@@ -9,10 +9,13 @@ screenshots and commit messages. The data comes from a file the publisher writes
 | `index.html`, `style.css` | The page and its look |
 | `app.js` | Draws the tables, reads the data again every 5 minutes, runs the TV view |
 | `logic.js` | The rules: dates, past SAT, warnings, which days to show |
-| `data.js` | Gets the data. Sign-in will be added here |
+| `data.js` | Decides where the data comes from: SharePoint, this PC or made up |
+| `signin.js` | Signs in with Microsoft and reads files from SharePoint |
+| `problem.js` | What the page says when it can't show the data |
+| `vendor/` | Microsoft's sign-in library, version 5.32.0, unchanged from npm |
 | `config.js` | Settings such as timings and working hours |
 | `sample.js` | Made-up data |
-| `tests/` | Open `tests/tests.html` to check the rules |
+| `tests/` | Open `tests/tests.html` to check the rules. `signin_test.py` tests signing in |
 
 ## Trying it on your PC
 
@@ -26,6 +29,12 @@ Then open:
 - `http://localhost:8080/?tv=1` for the TV view
 - `http://localhost:8080/?case=old-plan` to see a warning. Others are `stopped`, `warnings`, `weekend`,
   `signed-out`, `no-access`, `unreachable`, `bad-data` and `hostile`
+
+## Signing in
+
+Until `tenantId` and `clientId` are filled in in `config.js`, the page shows made-up data everywhere.
+After that the real address always signs in. On `localhost`, add `?data=live` to try it.
+The tenant, client and drive IDs aren't secret. There is no password or key in this repo and none is needed.
 
 ## Adding a screen
 

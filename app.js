@@ -1,6 +1,7 @@
 // Draws the page. Text always goes in with textContent, so nothing from the workbook can run as code.
 import { config } from './config.js';
-import { DataProblem, getData, problemText } from './data.js';
+import { getData, live, madeUp, signIn } from './data.js';
+import { DataProblem, problemText } from './problem.js';
 import { dayLabel, daysToShow, isoDate, looksRight, notices, pastSat, showDate, showTime, weekday } from './logic.js';
 
 const $ = id => document.getElementById(id);
@@ -77,8 +78,12 @@ function drawNotices(now, haveDays) {
   $('notices').replaceChildren(...list.map(n => make('div', n.level, n.text)));
   $('message').hidden = Boolean(data);
   if (!data) $('message').textContent = problem ? problemText[problem] : 'Loading…';
+  // the TV has nobody to press a button, so it only ever tries by itself
+  const wrongAccount = ['no-access', 'not-found'].includes(problem);
+  $('buttons').hidden = tv || !live || !(problem === 'signed-out' || wrongAccount);
+  $('signin').textContent = wrongAccount ? 'Use a different account' : 'Sign in';
   $('age').textContent = data
-    ? `Plan saved ${data.planSavedAt ? showTime(data.planSavedAt, now) : 'unknown'}  |  Updated ${showTime(data.publishedAt, now)}` : '';
+    ? `${madeUp ? 'Made-up data  |  ' : ''}Plan saved ${data.planSavedAt ? showTime(data.planSavedAt, now) : 'unknown'}  |  Updated ${showTime(data.publishedAt, now)}` : '';
 }
 
 let haveDays = true, noticesDrawn = '';
@@ -95,17 +100,38 @@ function draw(force) {
 
 // ---- reading the data --------------------------------------------------------
 
+// Renewing the TV's sign-in reloads the page. Keep the last data in this browser tab while that happens, so it can
+// go back on screen if the renewal fails. It is removed as soon as the page is back, and never kept on phones.
+const KEPT = 'shopfloor-kept';
+function keep() {
+  if (tv && data) sessionStorage.setItem(KEPT, JSON.stringify({ data, lastRead }));
+}
+let kept = null;
+function takeKept() {
+  if (/[#&]state=/.test(location.hash)) return;          // still on the way back to the TV view
+  try { kept = JSON.parse(sessionStorage.getItem(KEPT)); } catch { /* nothing usable */ }
+  sessionStorage.removeItem(KEPT);
+}
+
+$('signin').addEventListener('click', async () => {
+  try { await signIn($('signin').textContent !== 'Sign in'); } catch { problem = 'unreachable'; draw(false); }
+});
+
 let timer;
 async function read() {
   clearTimeout(timer);
   try {
-    const fresh = await getData('shopfloor.json');
+    const fresh = await getData('shopfloor.json', keep);
     if (!looksRight(fresh)) throw new DataProblem('bad-data');
-    data = fresh; lastRead = new Date(); problem = null;
+    data = fresh; kept = null; lastRead = new Date(); problem = null;
     draw(true);
   } catch (error) {
     problem = error instanceof DataProblem ? error.kind : 'bad-data';      // keep the last data on screen
-    draw(false);
+    // someone whose access has been taken away shouldn't go on seeing the data
+    if (!tv && ['no-access', 'not-found'].includes(problem)) data = null;
+    const restore = !data && kept && looksRight(kept.data);
+    if (restore) { data = kept.data; lastRead = new Date(kept.lastRead); }
+    draw(restore);
   }
   clearTimeout(timer);
   timer = setTimeout(read, problem ? config.secondsBeforeRetry * 1000 : config.minutesBetweenReads * 60000);
@@ -162,4 +188,5 @@ tick();
 setInterval(tick, 250);
 setInterval(() => draw(false), 15000);      // a new day, or the data getting old
 addEventListener('online', read);           // the network has come back
+if (tv) takeKept();
 read();

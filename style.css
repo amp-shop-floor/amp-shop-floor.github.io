@@ -6,7 +6,9 @@ h1{font-size:1.2rem;margin:0}h2{font-size:1.1rem;margin:1.4rem 0 .5rem}
 .right{color:#dfe7f0;white-space:nowrap}
 .dots,.bar{display:none}
 main{padding:0 1rem 1rem}
-#message{font-size:1.3rem;text-align:center;padding:15vh 1rem}
+#message{font-size:1.3rem;text-align:center;padding:15vh 1rem 1.5rem}
+#buttons{text-align:center}
+#buttons button{font:inherit;font-weight:bold;padding:.7em 1.6em;border:0;border-radius:6px;background:#2f6fd0;color:#fff;cursor:pointer}
 .empty .screen{visibility:hidden}
 #notices div{padding:.5rem 1rem;font-weight:700}
 #notices .bad{background:var(--red);color:#fff}#notices .warn{background:var(--amber);color:#111}
