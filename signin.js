@@ -91,25 +91,40 @@ export async function signIn(chooseAccount) {
   return leaveForMicrosoft(chooseAccount ? { prompt: 'select_account' } : {});
 }
 
-async function graph(path, bearer) {
-  let reply;
-  try { reply = await get(GRAPH + path, { headers: { Authorization: 'Bearer ' + bearer } }); }
-  catch { throw new DataProblem('unreachable'); }
-  return reply;
+// Ask Graph for a file one way. Returns the answer, or null if there wasn't one: no network, or an answer the browser
+// won't accept. A redirect counts as no answer, because it would lead to a pre-authenticated link.
+async function ask(url, beforeLeaving) {
+  const send = async renew => {
+    const bearer = await token(renew, beforeLeaving);
+    try { return await get(url, { headers: { Authorization: 'Bearer ' + bearer }, redirect: 'error' }); } catch { return null; }
+  };
+  const reply = await send(false);
+  return reply?.status === 401 ? send(true) : reply;
 }
+
+// Two ways to read the file. Both send it straight back, using this person's own sign-in.
+//   contentStream  works now, and is what Microsoft says to use
+//   content        redirects today, so it fails. Microsoft says it will send the file itself from 1 April 2027
+// Don't use @microsoft.graph.downloadUrl. It gives a pre-authenticated link, which Microsoft is retiring on that date.
+const WAYS = ['contentStream', 'content'];
 
 export async function readFile(file, beforeLeaving) {
   const place = config.files[file];
   try { await start(); } catch { throw new DataProblem('unreachable'); }
-  // contentStream sends the file straight back, using this person's own sign-in. Don't change it to /content or
-  // @microsoft.graph.downloadUrl: they use pre-authenticated links, which Microsoft is retiring from 1 April 2027.
-  const path = `/drives/${encodeURIComponent(place.driveId)}/root:/${encodeURIComponent(place.path)}:/contentStream`;
-  let reply = await graph(path, await token(false, beforeLeaving));
-  if (reply.status === 401) reply = await graph(path, await token(true, beforeLeaving));
-  if (reply.status === 401) throw new DataProblem('signed-out');
-  if (reply.status === 403) throw new DataProblem('no-access');
-  if (reply.status === 404) throw new DataProblem('not-found');
-  if (!reply.ok) throw new DataProblem('unreachable');
+  const item = `${GRAPH}/drives/${encodeURIComponent(place.driveId)}/root:/${encodeURIComponent(place.path)}:/`;
 
-  try { return await reply.json(); } catch { throw new DataProblem('bad-data'); }
+  const answers = [];                    // what each way said: an error number, or null for no answer
+  for (const way of WAYS) {
+    const reply = await ask(item + way, beforeLeaving);
+    if (reply?.status === 401) throw new DataProblem('signed-out');
+    if (reply?.ok) {
+      if (answers.length) console.warn(`${WAYS[0]} failed (${answers[0] ?? 'no answer'}), so the file was read with ${way}.`);
+      try { return await reply.json(); } catch { throw new DataProblem('bad-data'); }
+    }
+    answers.push(reply?.status ?? null);
+  }
+  if (answers.every(a => a === null)) throw new DataProblem('unreachable');
+  if (answers.every(a => a === 403 || a === 404)) throw new DataProblem(answers.includes(403) ? 'no-access' : 'not-found');
+  console.warn(`Both ways of reading the file failed: ${WAYS.map((way, i) => `${way} ${answers[i] ?? 'no answer'}`).join(', ')}.`);
+  throw new DataProblem('both-failed');
 }

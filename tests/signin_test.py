@@ -32,7 +32,9 @@ class Microsoft:
         self.session = False          # is there a sign-in Microsoft already knows about?
         self.can_renew = True         # does the 24-hour renewal still work?
         self.valid = set()            # access tokens Graph accepts
-        self.graph_status = 200
+        self.graph_status = 200       # what contentStream answers
+        self.content_status = 302     # what /content answers
+        self.asked = []
         self.online = True
         self.prompts, self.nonces, self.made = [], {}, 0
         self.job = "Teapot"
@@ -95,13 +97,17 @@ class Microsoft:
         if url.netloc == "graph.microsoft.com":
             if request.headers.get("authorization", "").removeprefix("Bearer ") not in self.valid:
                 return send({}, 401)
-            if self.graph_status != 200:
-                return send({}, self.graph_status)
-            # Anything but contentStream would lead to a pre-authenticated link, which Microsoft is retiring
-            if not request.url.replace("%21", "!").endswith("/drives/b!made-up/root:/shopfloor.json:/contentStream"):
-                self.strays.append(url.path)
-                return send({}, 400)
-            return send(self.data())
+            address = request.url.replace("%21", "!")
+            if address.endswith("/drives/b!made-up/root:/shopfloor.json:/contentStream"):
+                self.asked.append("contentStream")
+                return send(self.data()) if self.graph_status == 200 else send({}, self.graph_status)
+            if address.endswith("/drives/b!made-up/root:/shopfloor.json:/content"):
+                self.asked.append("content")
+                if self.content_status == 302:          # what the real one does today
+                    return route.fulfill(status=302, headers={**cors, "Location": "https://example.sharepoint.com/download?tempauth=1"})
+                return send(self.data()) if self.content_status == 200 else send({}, self.content_status)
+            self.strays.append(url.path)
+            return send({}, 400)
         self.strays.append(url.netloc)
         print("   unexpected request:", url.netloc, url.path)
         return route.abort()
@@ -166,7 +172,8 @@ def main():
         read_again(page)
         page.wait_for_timeout(1500)
         check("a rejected token is renewed without leaving the page", len(m.prompts) == 2 and "Teapot" in jobs(page) and not page.locator("#notices .bad").count())
-        m.graph_status = 403
+        check("contentStream works: /content is never tried", set(m.asked) == {"contentStream"}, m.asked)
+        m.graph_status = m.content_status = 403
         read_again(page)
         wait(page, "doesn't have access")
         check("access taken away: data removed", page.locator("#jobs").is_hidden() or "Teapot" not in jobs(page))
@@ -179,10 +186,23 @@ def main():
         # an AMP account with no access, from the start
         for status, words in ((403, "doesn't have access"), (404, "can't be found")):
             m = Microsoft()
-            m.session, m.graph_status = True, status
+            m.session, m.graph_status, m.content_status = True, status, status
             page = visit(m)
             wait(page, words)
             check(f"no access ({status}): message and no data", "Teapot" not in page.content())
+
+        # contentStream stops working
+        m = Microsoft()
+        m.session, m.graph_status, m.content_status = True, 400, 200
+        page = visit(m)
+        page.locator("#jobs td.job", has_text="Teapot").wait_for(timeout=15000)
+        check("after April: falls back to /content and shows the data", m.asked == ["contentStream", "content"], m.asked)
+        m = Microsoft()
+        m.session, m.graph_status = True, 400
+        page = visit(m)
+        wait(page, "Both ways of reading it failed")
+        check("both fail: says so clearly, no data", "Teapot" not in page.content())
+        check("both fail: never follows the redirect", not m.strays, m.strays)
 
         # the TV
         m = Microsoft()
