@@ -1,10 +1,10 @@
 // Settings for the page. Nothing secret goes in here: anyone can read this file.
 export const config = {
   // Microsoft 365. Empty means the page shows made-up data. The steps are in the publisher's set-up guide.
-  tenantId: '',                // Directory (tenant) ID
+  tenantId: '2e213ff9-3006-4d51-93e3-3116fad63ec7',                // Directory (tenant) ID
   clientId: '01eb1005-ad21-4c1d-b786-91ba3d3ad4df',                // Application (client) ID of the page's app registration
   files: {                     // where each file is. The publisher's check_access prints the driveId
-    'shopfloor.json': { driveId: '', path: 'shopfloor.json' },
+    'shopfloor.json': { driveId: 'b!CP5eBeDMckS_q3osPK8B-pvyHnGQXiVDrp0d5CZjTQ_RBKizgoXxQZl50P2EN6Oh', path: 'shopfloor.json' },
   },
   minutesBetweenSignInTries: 15,   // TV: how often to ask Microsoft again if the sign-in can't be renewed
 
