@@ -7,7 +7,7 @@ export const config = {
     'shopfloor.json': { driveId: 'b!CP5eBeDMckS_q3osPK8B-pvyHnGQXiVDrp0d5CZjTQ_RBKizgoXxQZl50P2EN6Oh', path: 'shopfloor.json' },
     // names, for Shop Floor Managers only: SharePoint refuses everyone else. Empty means it isn't set up yet
     // names for the TV on the wall. Only the TV's account and the managers can open it. Empty means it isn't set up yet
-    'tv-names.json': { driveId: '', path: 'tv-names.json' },
+    'tv-names.json': { driveId: 'b!CP5eBeDMckS_q3osPK8B-pvyHnGQXiVDrp0d5CZjTQ9csyMubPbVT7EjY4YfDS43', path: 'tv-names.json' },
     'clocking.json': { driveId: 'b!CP5eBeDMckS_q3osPK8B-pvyHnGQXiVDrp0d5CZjTQ-jh8RN7hggR624QjG39t0o', path: 'clocking.json' },
   },
   minutesBetweenSignInTries: 15,   // TV: how often to ask Microsoft again if the sign-in can't be renewed
