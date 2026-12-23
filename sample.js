@@ -47,6 +47,9 @@ export function makeSample(now, wanted) {
   }));
 
   const data = { schemaVersion: 1, planSavedAt: minutesAgo(60 * 26), publishedAt: minutesAgo(4), warnings: [], jobs, days, people };
+  data.clocking = { readAt: minutesAgo(1), in: 13, accounted: 10, notBooked: 3 };
+  if (wanted === 'clocking-old') data.clocking.readAt = minutesAgo(25);
+  if (wanted === 'clocking-closed') delete data.clocking;
   if (wanted === 'old-plan') data.planSavedAt = minutesAgo(60 * 24 * 12);
   if (wanted === 'stopped') data.publishedAt = minutesAgo(60 * 24 * 5);
   if (wanted === 'warnings') data.warnings = ['manual-calculation', 'old-holiday-copy'];
@@ -55,4 +58,21 @@ export function makeSample(now, wanted) {
     people[0].name = '<b>bold</b>'; people[0].days[0] = { v: '<i>x</i>', k: 'job" onclick="alert(1)', col: 'zzz' };
   }
   return data;
+}
+
+// The managers' file
+export function makeClocking(now, wanted) {
+  const at = (minutes) => new Date(now - minutes * 60000).toISOString();
+  const row = (n, kind, what, where, minutes) =>
+    ({ name: `${FIRST[n % 12]} ${n < 12 ? 'Sample' : 'Placeholder'}`, state: kind, doing: [{ kind, what, where, since: at(minutes) }] });
+  const people = [
+    row(1, 'nothing', '', '', 12), row(4, 'nothing', '', '', 47), row(9, 'nothing', '', '', 95),
+    row(0, 'indirect', 'Site Maintenance', '', 63), row(7, 'indirect', 'Training', '', 130),
+    ...[2, 3, 5, 6, 8, 10, 11].map((n, i) => row(n, 'job', JOBS[i][0], ['Fitting', 'Wiring', 'Machining'][i % 3], 20 + 31 * i)),
+    row(13, 'lunch', 'Lunch', '', 9),
+  ];
+  people[5].doing.push({ kind: 'job', what: 'Skillet', where: 'Fitting', since: at(60 * 26) });
+  if (wanted === 'hostile') people[0].name = '<img src=x onerror=alert(1)>';
+  const open = wanted !== 'clocking-closed';
+  return { schemaVersion: 1, readAt: at(wanted === 'clocking-old' ? 25 : 1), open, people: open ? people : [] };
 }

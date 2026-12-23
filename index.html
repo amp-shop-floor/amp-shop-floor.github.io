@@ -12,13 +12,23 @@
 <body>
 <header>
   <h1 id="title">Shop floor</h1>
-  <div class="right"><span id="updated"></span><span id="clock"></span><span class="dots"><span></span><span></span></span></div>
+  <div class="right"><span id="updated"></span><span id="clock"></span><span class="dots"><span></span><span></span><span></span></span></div>
 </header>
 <div class="bar"><i id="progress"></i></div>
 <div id="notices" role="status"></div>
 <main>
   <p id="message" hidden></p>
   <p id="buttons" hidden><button id="signin" type="button">Sign in</button></p>
+  <section class="screen" id="s3" hidden>
+    <h2>Clocked in now</h2>
+    <div class="tiles"></div>
+    <p class="note"></p>
+  </section>
+  <section class="screen" id="managers" hidden>
+    <h2>Who's clocked in <small>Managers only</small></h2>
+    <p class="note"></p>
+    <table id="clocked"><thead><tr><th>Name</th><th>On now</th><th>Where</th><th>Since</th></tr></thead><tbody></tbody></table>
+  </section>
   <section class="screen" id="s1">
     <h2>Job status</h2>
     <table id="jobs"><colgroup>

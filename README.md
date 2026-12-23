@@ -7,7 +7,7 @@ screenshots and commit messages. The data comes from a file the publisher writes
 | File | What it does |
 |---|---|
 | `index.html`, `style.css` | The page and its look |
-| `app.js` | Draws the tables, reads the data again every 5 minutes, runs the TV view |
+| `app.js` | Draws the tables, reads the data again every 2 minutes, runs the TV view |
 | `logic.js` | The rules: dates, past SAT, warnings, which days to show |
 | `data.js` | Decides where the data comes from: SharePoint, this PC or made up |
 | `signin.js` | Signs in with Microsoft and reads files from SharePoint |
@@ -28,6 +28,7 @@ Then open:
 - `http://localhost:8080/` for phones and laptops
 - `http://localhost:8080/?tv=1` for the TV view
 - `http://localhost:8080/?case=old-plan` to see a warning. Others are `stopped`, `warnings`, `weekend`,
+  `clocking-old`, `clocking-closed`, `not-manager`,
   `signed-out`, `no-access`, `unreachable`, `bad-data` and `hostile`
 
 ## Signing in

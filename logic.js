@@ -93,6 +93,36 @@ export function notices(data, now, config, failed = null) {
   return list;
 }
 
+// ---- clocking ---------------------------------------------------------------
+
+// The three numbers for everyone. null means there is nothing to show, for example in the evening.
+// Old numbers are worse than none, so after a while it only says since when: { since }
+export function clockingCounts(data, now, config) {
+  const c = data?.clocking;
+  if (!c || isNaN(Date.parse(c.readAt)) || ![c.in, c.accounted, c.notBooked].every(Number.isInteger)) return null;
+  if (now - new Date(c.readAt) > config.clockingOldAfterMinutes * 60000) return { since: c.readAt };
+  return { in: c.in, accounted: c.accounted, notBooked: c.notBooked };
+}
+
+// The managers' list, in the same way: null, { since } or { people }
+export function clockingPeople(file, now, config) {
+  if (!file?.open) return null;
+  if (now - new Date(file.readAt) > config.clockingOldAfterMinutes * 60000) return { since: file.readAt };
+  return { people: file.people };
+}
+
+export function looksRightClocking(file) {
+  return file?.schemaVersion === 1 && !isNaN(Date.parse(file.readAt)) && Array.isArray(file.people) &&
+    file.people.every(p => Array.isArray(p.doing) && p.doing.length > 0);
+}
+
+// "10:42", with the day in front if it wasn't today
+export function sinceTime(value, now) {
+  const d = new Date(value);
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return isoDate(d) === isoDate(now) ? time : `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${time}`;
+}
+
 // Check the data is what we expect before replacing what's on screen.
 export function looksRight(data) {
   return data?.schemaVersion === 1 && Array.isArray(data.jobs) && Array.isArray(data.days) &&

@@ -34,6 +34,8 @@ class Microsoft:
         self.valid = set()            # access tokens Graph accepts
         self.graph_status = 200       # what contentStream answers
         self.content_status = 302     # what /content answers
+        self.names_status = 403       # what the managers' file answers
+        self.names_asked = 0
         self.asked = []
         self.online = True
         self.prompts, self.nonces, self.made = [], {}, 0
@@ -106,6 +108,9 @@ class Microsoft:
                 if self.content_status == 302:          # what the real one does today
                     return route.fulfill(status=302, headers={**cors, "Location": "https://example.sharepoint.com/download?tempauth=1"})
                 return send(self.data()) if self.content_status == 200 else send({}, self.content_status)
+            if "/clocking.json:/" in address:
+                self.names_asked += 1
+                return send(self.names()) if self.names_status == 200 else send({}, self.names_status)
             self.strays.append(url.path)
             return send({}, 400)
         self.strays.append(url.netloc)
@@ -120,6 +125,11 @@ class Microsoft:
                 "jobs": [{"priority": "1", "name": self.job, "customer": "Example Ltd", "fat": "TBC", "ship": "TBC", "sat": "TBC",
                           "finish": "Done", "weeksLate": None, "status": "On time", "class": "ok", "colour": "A9D18E"}],
                 "people": [{"name": "Ann", "trade": "Wiring", "days": [{"v": "Available", "k": "free"}] * 28}]}
+
+    def names(self):
+        now = datetime.now(timezone.utc).isoformat()
+        return {"schemaVersion": 1, "readAt": now, "open": True, "people": [
+            {"name": "Zebedee", "state": "nothing", "doing": [{"kind": "nothing", "what": "", "where": "", "since": now}]}]}
 
     def next_day(self):
         """24 hours later: neither token works any more."""
@@ -204,9 +214,32 @@ def main():
         check("both fail: says so clearly, no data", "Teapot" not in page.content())
         check("both fail: never follows the redirect", not m.strays, m.strays)
 
-        # the TV
+        # the clocking names. SharePoint decides who gets them
         m = Microsoft()
         m.session = True
+        page = visit(m)
+        page.locator("#jobs td.job", has_text="Teapot").wait_for(timeout=15000)
+        page.wait_for_timeout(1000)
+        first = m.names_asked
+        read_again(page)
+        page.wait_for_timeout(1000)
+        check("not a manager: no names, no section, everything else works",
+              "Zebedee" not in page.content() and page.locator("#managers").is_hidden() and "Teapot" in jobs(page))
+        check("not a manager: asks once, then stops", first > 0 and m.names_asked == first, (first, m.names_asked))
+        m = Microsoft()
+        m.session, m.names_status = True, 200
+        page = visit(m)
+        page.locator("#clocked td.nm", has_text="Zebedee").wait_for(timeout=15000)
+        stored = page.evaluate("JSON.stringify(localStorage) + JSON.stringify(sessionStorage)")
+        check("manager: names shown, and never kept in the browser", "Zebedee" not in stored)
+        m.names_status = 403
+        read_again(page)
+        page.wait_for_timeout(1500)
+        check("no longer a manager: names removed", "Zebedee" not in page.content() and "Teapot" in jobs(page))
+
+        # the TV
+        m = Microsoft()
+        m.session, m.names_status = True, 200
         page = visit(m, "?tv=1")
         page.locator("#jobs td.job", has_text="Teapot").wait_for(state="attached", timeout=15000)
         check("TV signs in by itself and stays on the TV view", page.url.startswith(HOME + "?tv=1") and m.prompts == ["none"], (page.url, m.prompts))
@@ -233,6 +266,7 @@ def main():
         page.wait_for_timeout(500)
         check("TV recovers by itself", not page.locator("#notices .bad").count())
         stored = page.evaluate("JSON.stringify(sessionStorage)")
+        check("TV: never asks for the names, even if it would be allowed them", m.names_asked == 0 and not page.locator("#managers").count())
         check("TV: the kept copy is removed afterwards", "Kettle" not in stored and "Whisk" not in stored)
         check("TV: no page errors or blocked requests", not page.problems, page.problems)
         browser.close()

@@ -1,8 +1,9 @@
 // Draws the page. Text always goes in with textContent, so nothing from the workbook can run as code.
 import { config } from './config.js';
-import { getData, live, madeUp, signIn } from './data.js';
+import { getData, live, madeUp, ready, signIn } from './data.js';
 import { DataProblem, problemText } from './problem.js';
-import { dayLabel, daysToShow, isoDate, looksRight, notices, pastSat, showDate, showTime, weekday } from './logic.js';
+import { clockingCounts, clockingPeople, dayLabel, daysToShow, isoDate, looksRight, looksRightClocking, notices, pastSat, showDate,
+  showTime, sinceTime, weekday } from './logic.js';
 
 const $ = id => document.getElementById(id);
 const tv = new URLSearchParams(location.search).get('tv') === '1';
@@ -11,6 +12,8 @@ document.body.classList.toggle('tv', tv);
 let data = null;          // the last good data
 let lastRead = null;      // when we last read it
 let problem = null;       // why the last read failed, or null
+let clocking = null;      // the managers' file. Never asked for on the TV
+let refused = false;      // SharePoint said no to it, so this isn't a manager
 let drawnFor = '';        // the date the tables were drawn for
 
 // ---- drawing ----------------------------------------------------------------
@@ -87,12 +90,51 @@ function drawNotices(now, haveDays) {
     ? `${madeUp ? 'Made-up data  |  ' : ''}Plan saved ${data.planSavedAt ? showTime(data.planSavedAt, now) : 'unknown'}` : '';
 }
 
+// Three numbers, for everyone. No names here.
+function drawCounts(now) {
+  const counts = clockingCounts(data, now, config);
+  const section = $('s3'), note = section.querySelector('.note');
+  section.hidden = !counts;
+  document.querySelector('.dots').lastElementChild.hidden = !counts;
+  if (tv && !counts && screens[current][0] === 's3') show(0);
+  const tiles = counts && !counts.since
+    ? [['Clocked in', counts.in, ''], ['Accounted for', counts.accounted, 'fine'], ['Not booked to anything', counts.notBooked, counts.notBooked ? 'leak' : 'fine']] : [];
+  section.querySelector('.tiles').replaceChildren(...tiles.map(([label, number, kind]) => {
+    const tile = make('div', 'tile ' + kind);
+    tile.append(make('b', '', number), make('span', '', label));
+    return tile;
+  }));
+  note.textContent = !counts ? '' : counts.since ? `Clocking not available since ${sinceTime(counts.since, now)}.`
+    : 'Accounted for means on a job, on other booked work, or at lunch.';
+}
+
+// Names, for Shop Floor Managers on their own device. The TV doesn't have this section at all.
+const DOING = { job: 'Job', indirect: 'Indirect', lunch: 'Lunch', nothing: 'Not booked' };
+function drawManagers(now) {
+  const section = $('managers');
+  if (!section) return;
+  const list = clockingPeople(clocking, now, config);
+  section.hidden = !list;
+  section.querySelector('table').hidden = !list?.people;
+  section.querySelector('.note').textContent = !list ? '' : list.since ? `Clocking not available since ${sinceTime(list.since, now)}.`
+    : `${list.people.length} clocked in. Read from Javelin at ${sinceTime(clocking.readAt, now)}.`;
+  $('clocked').tBodies[0].replaceChildren(...(list?.people ?? []).flatMap(person => person.doing.map((d, i) => {
+    const kind = Object.hasOwn(DOING, d.kind) ? d.kind : 'indirect';
+    const row = make('tr', i ? 'more' : ''), on = make('td', 'on');
+    on.append(make('span', 'pill ' + kind, DOING[kind]), kind === 'job' || kind === 'indirect' ? ' ' + d.what : '');
+    row.append(make('td', 'nm', i ? '' : person.name), on, make('td', 'where', d.where), make('td', 'since', sinceTime(d.since, now)));
+    return row;
+  })));
+}
+
 let haveDays = true, noticesDrawn = '';
 function draw(force) {
   const now = new Date(), today = isoDate(now);
   document.body.classList.toggle('empty', !data);
   if (data && (force || drawnFor !== today)) { drawJobs(today); haveDays = drawPeople(today); drawnFor = today; force = true; }
   drawNotices(now, haveDays);
+  drawCounts(now);
+  drawManagers(now);
   // the warnings take up room, so fit the text again when they change
   const text = $('notices').textContent;
   if (tv && data && (force || text !== noticesDrawn)) fitAll();
@@ -118,6 +160,18 @@ $('signin').addEventListener('click', async () => {
   try { await signIn($('signin').textContent !== 'Sign in'); } catch { problem = 'unreachable'; draw(false); }
 });
 
+// Ask for the managers' file. SharePoint decides who gets it: for everyone else the section just isn't there.
+async function readClocking() {
+  if (tv || refused || !ready('clocking.json')) return;
+  try {
+    const fresh = await getData('clocking.json');
+    if (looksRightClocking(fresh)) clocking = fresh;
+  } catch (error) {
+    // a passing problem keeps the last list, which is taken down once it's too old
+    if (['no-access', 'not-found'].includes(error.kind)) { refused = true; clocking = null; }
+  }
+}
+
 let timer;
 async function read() {
   clearTimeout(timer);
@@ -126,10 +180,12 @@ async function read() {
     if (!looksRight(fresh)) throw new DataProblem('bad-data');
     data = fresh; kept = null; lastRead = new Date(); problem = null;
     draw(true);
+    await readClocking();
+    draw(false);
   } catch (error) {
     problem = error instanceof DataProblem ? error.kind : 'bad-data';      // keep the last data on screen
     // someone whose access has been taken away shouldn't go on seeing the data
-    if (!tv && ['no-access', 'not-found'].includes(problem)) data = null;
+    if (!tv && ['no-access', 'not-found'].includes(problem)) data = clocking = null;
     const restore = !data && kept && looksRight(kept.data);
     if (restore) { data = kept.data; lastRead = new Date(kept.lastRead); }
     draw(restore);
@@ -140,7 +196,8 @@ async function read() {
 
 // ---- TV view: rotating screens, with the biggest text that fits ----------------
 
-const screens = [['s1', 'Job status: when each job is ready and finished'], ['s2', "Who's on what: this week and next"]];
+const screens = [['s1', 'Job status: when each job is ready and finished'], ['s2', "Who's on what: this week and next"],
+  ['s3', 'Clocked in now']];
 let current = 0, shownAt = 0;
 
 function show(i) {
@@ -152,6 +209,7 @@ function show(i) {
 
 function fit(id) {
   const screen = $(id), table = screen.querySelector('table');
+  if (!table) return;
   const names = [...table.querySelectorAll('td.nm, td.job')].filter(cell => cell.closest('#jobs') || cell.matches('.nm'));
   const tooBig = () => table.offsetHeight > screen.clientHeight - 4 || names.some(cell => cell.scrollWidth > cell.clientWidth);
   let size = 40;
@@ -181,9 +239,13 @@ function tick() {
   $('clock').textContent = new Date().toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   const seconds = (Date.now() - shownAt) / 1000;
   $('progress').style.width = Math.min(100, seconds / config.secondsPerScreen * 100) + '%';
-  if (seconds >= config.secondsPerScreen) show((current + 1) % screens.length);
+  if (seconds < config.secondsPerScreen) return;
+  let next = (current + 1) % screens.length;
+  while ($(screens[next][0]).hidden) next = (next + 1) % screens.length;      // no clocking to show, for example in the evening
+  show(next);
 }
 
+if (tv) $('managers').remove();
 if (tv) { show(0); addEventListener('resize', () => { if (data) fitAll(); }); }
 tick();
 setInterval(tick, 250);

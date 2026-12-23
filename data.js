@@ -1,7 +1,7 @@
 // Gets the data: from SharePoint once the page is set up, or made-up data for trying it out.
 import { config } from './config.js';
 import { DataProblem, problemText } from './problem.js';
-import { makeSample } from './sample.js';
+import { makeClocking, makeSample } from './sample.js';
 import { readFile, signIn } from './signin.js';
 
 const options = new URLSearchParams(location.search);
@@ -15,6 +15,9 @@ export const live = setUp && (!onThisPc || options.get('data') === 'live' || bac
 const local = onThisPc && options.get('data') === 'local';
 export const madeUp = !live && !local;
 export { signIn };
+
+// Has this file been set up yet?
+export const ready = file => !live || Boolean(config.files[file]?.driveId);
 
 // Each screen says which file it wants, so a later screen can have its own file and its own access.
 // beforeLeaving is called just before the page goes to Microsoft to renew the sign-in.
@@ -33,5 +36,9 @@ export async function getData(file, beforeLeaving) {
   // Otherwise made-up data. ?case= shows how a problem looks, for example ?case=old-plan
   const wanted = options.get('case') ?? '';
   if (problemText[wanted]) throw new DataProblem(wanted);
+  if (file === 'clocking.json') {
+    if (wanted === 'not-manager') throw new DataProblem('no-access');
+    return makeClocking(new Date(), wanted);
+  }
   return makeSample(new Date(), wanted);
 }

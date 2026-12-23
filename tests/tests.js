@@ -1,7 +1,7 @@
 // Open tests/tests.html in a browser to run these. All the data is made up.
 import { config } from '../config.js';
-import { daysToShow, looksRight, mondayOf, notices, pastSat, showDate, workingMinutes } from '../logic.js';
-import { makeSample } from '../sample.js';
+import { clockingCounts, clockingPeople, daysToShow, looksRight, looksRightClocking, mondayOf, notices, pastSat, showDate, sinceTime, workingMinutes } from '../logic.js';
+import { makeClocking, makeSample } from '../sample.js';
 
 let failed = 0, count = 0;
 function same(what, got, wanted) {
@@ -47,6 +47,19 @@ same('failing for 16 minutes is the big warning', notices(base, at(9, 10, 20), c
 same('stopped and failing is one warning', notices(base, at(9, 11), config, cantRead(at(9, 10, 58))).map(n => n.level), ['stopped']);
 same('plan is 8 days old', notices({ ...base, planSavedAt: at(1, 9).toISOString() }, at(9, 10), config).map(n => n.level), ['warn']);
 same('plan is 7 days old', notices({ ...base, planSavedAt: at(2, 9).toISOString() }, at(9, 10), config).length, 0);
+
+const counts = { readAt: at(9, 10).toISOString(), in: 5, accounted: 3, notBooked: 2 };
+same('counts shown', clockingCounts({ clocking: counts }, at(9, 10, 9), config), { in: 5, accounted: 3, notBooked: 2 });
+same('old counts are taken down', clockingCounts({ clocking: counts }, at(9, 10, 11), config), { since: counts.readAt });
+same('no counts, no tile', clockingCounts({}, at(9, 10), config), null);
+same('counts that are not numbers are ignored', clockingCounts({ clocking: { ...counts, in: '<b>5</b>' } }, at(9, 10), config), null);
+const file = makeClocking(at(9, 10), '');
+same('managers file is valid', looksRightClocking(file), true);
+same('names shown', clockingPeople(file, at(9, 10), config).people.length, 13);
+same('old names are taken down', clockingPeople(file, at(9, 10, 15), config), { since: file.readAt });
+same('closed for the day', clockingPeople(makeClocking(at(9, 20), 'clocking-closed'), at(9, 20), config), null);
+same('since, today', sinceTime(at(9, 8, 5), at(9, 10)), '08:05');
+same('since, yesterday', sinceTime(at(8, 15), at(9, 10)), 'Tue 15:00');
 
 const sample = makeSample(new Date(), '');
 same('sample is valid', looksRight(sample), true);
