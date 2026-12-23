@@ -76,3 +76,12 @@ export function makeClocking(now, wanted) {
   const open = wanted !== 'clocking-closed';
   return { schemaVersion: 1, readAt: at(wanted === 'clocking-old' ? 25 : 1), open, people: open ? people : [] };
 }
+
+// The TV's file
+export function makeTvNames(now, wanted) {
+  const count = { 'tv-names-many': 14, 'tv-names-off': 0 }[wanted] ?? 3;
+  const people = Array.from({ length: count }, (_, n) => `${FIRST[(n * 5 + 1) % 12]} ${n < 12 ? 'Sample' : 'Placeholder'}`);
+  if (wanted === 'hostile') people[0] = '<img src=x onerror=alert(1)>';
+  const readAt = new Date(now - (wanted === 'clocking-old' ? 25 : 1) * 60000).toISOString();
+  return { schemaVersion: 1, readAt, open: count > 0 && wanted !== 'clocking-closed', afterMinutes: 15, people };
+}

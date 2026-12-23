@@ -3,7 +3,7 @@ import { config } from './config.js';
 import { getData, live, madeUp, ready, signIn } from './data.js';
 import { DataProblem, problemText } from './problem.js';
 import { clockingCounts, clockingPeople, dayLabel, daysToShow, isoDate, looksRight, looksRightClocking, notices, pastSat, showDate,
-  showTime, sinceTime, weekday } from './logic.js';
+  showTime, sinceTime, tvNames, weekday } from './logic.js';
 
 const $ = id => document.getElementById(id);
 const tv = new URLSearchParams(location.search).get('tv') === '1';
@@ -13,6 +13,7 @@ let data = null;          // the last good data
 let lastRead = null;      // when we last read it
 let problem = null;       // why the last read failed, or null
 let clocking = null;      // the managers' file. Never asked for on the TV
+let onTv = null;          // the TV's own short list of names. Only asked for on the TV
 let refused = false;      // SharePoint said no to it, so this isn't a manager
 let drawnFor = '';        // the date the tables were drawn for
 
@@ -106,6 +107,11 @@ function drawCounts(now) {
   }));
   note.textContent = !counts ? '' : counts.since ? `Clocking not available since ${sinceTime(counts.since, now)}.`
     : 'Accounted for means on a job, on other booked work, or at lunch.';
+  const list = tv && counts && !counts.since ? tvNames(onTv, now, config) : null;
+  const box = section.querySelector('.names');
+  box.hidden = !list;
+  box.classList.toggle('many', list?.names.length > 8);
+  box.replaceChildren(...(list ? [make('h3', '', `Not booked to anything for ${list.after} minutes or more`), ...list.names.map(n => make('span', '', n))] : []));
 }
 
 // Names, for Shop Floor Managers on their own device. The TV doesn't have this section at all.
@@ -162,6 +168,13 @@ $('signin').addEventListener('click', async () => {
 
 // Ask for the managers' file. SharePoint decides who gets it: for everyone else the section just isn't there.
 async function readClocking() {
+  if (tv && ready('tv-names.json')) {
+    try {
+      onTv = await getData('tv-names.json');
+    } catch (error) {
+      if (['no-access', 'not-found'].includes(error.kind)) onTv = null;      // otherwise it's taken down once it's too old
+    }
+  }
   if (tv || refused || !ready('clocking.json')) return;
   try {
     const fresh = await getData('clocking.json');
@@ -185,7 +198,7 @@ async function read() {
   } catch (error) {
     problem = error instanceof DataProblem ? error.kind : 'bad-data';      // keep the last data on screen
     // someone whose access has been taken away shouldn't go on seeing the data
-    if (!tv && ['no-access', 'not-found'].includes(problem)) data = clocking = null;
+    if (!tv && ['no-access', 'not-found'].includes(problem)) data = clocking = onTv = null;
     const restore = !data && kept && looksRight(kept.data);
     if (restore) { data = kept.data; lastRead = new Date(kept.lastRead); }
     draw(restore);

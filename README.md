@@ -28,7 +28,7 @@ Then open:
 - `http://localhost:8080/` for phones and laptops
 - `http://localhost:8080/?tv=1` for the TV view
 - `http://localhost:8080/?case=old-plan` to see a warning. Others are `stopped`, `warnings`, `weekend`,
-  `clocking-old`, `clocking-closed`, `not-manager`,
+  `clocking-old`, `clocking-closed`, `tv-names-many`, `tv-names-off`, `not-manager`,
   `signed-out`, `no-access`, `unreachable`, `bad-data` and `hostile`
 
 ## Signing in

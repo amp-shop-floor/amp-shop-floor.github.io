@@ -111,6 +111,13 @@ export function clockingPeople(file, now, config) {
   return { people: file.people };
 }
 
+// The TV's list: names only, and only while the reading is fresh and it's switched on
+export function tvNames(file, now, config) {
+  if (file?.schemaVersion !== 1 || !file.open || !Array.isArray(file.people) || !file.people.every(n => typeof n === 'string')) return null;
+  if (!(now - new Date(file.readAt) <= config.clockingOldAfterMinutes * 60000) || !file.people.length) return null;
+  return { names: file.people, after: file.afterMinutes };
+}
+
 export function looksRightClocking(file) {
   return file?.schemaVersion === 1 && !isNaN(Date.parse(file.readAt)) && Array.isArray(file.people) &&
     file.people.every(p => Array.isArray(p.doing) && p.doing.length > 0);

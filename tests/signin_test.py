@@ -36,6 +36,7 @@ class Microsoft:
         self.content_status = 302     # what /content answers
         self.names_status = 403       # what the managers' file answers
         self.names_asked = 0
+        self.tv_status, self.tv_asked = 403, 0      # the TV's own list
         self.asked = []
         self.online = True
         self.prompts, self.nonces, self.made = [], {}, 0
@@ -108,6 +109,11 @@ class Microsoft:
                 if self.content_status == 302:          # what the real one does today
                     return route.fulfill(status=302, headers={**cors, "Location": "https://example.sharepoint.com/download?tempauth=1"})
                 return send(self.data()) if self.content_status == 200 else send({}, self.content_status)
+            if "/tv-names.json:/" in address:
+                self.tv_asked += 1
+                now = datetime.now(timezone.utc).isoformat()
+                return send({"schemaVersion": 1, "readAt": now, "open": True, "afterMinutes": 15, "people": ["Zelda"]}) if self.tv_status == 200 \
+                    else send({}, self.tv_status)
             if "/clocking.json:/" in address:
                 self.names_asked += 1
                 return send(self.names()) if self.names_status == 200 else send({}, self.names_status)
@@ -121,7 +127,7 @@ class Microsoft:
         now = datetime.now(timezone.utc).isoformat()
         monday = datetime.now().date() - timedelta(days=datetime.now().weekday())
         days = [{"date": (monday + timedelta(i)).isoformat(), "show": i % 7 < 5} for i in range(28)]
-        return {"schemaVersion": 1, "publishedAt": now, "planSavedAt": now, "warnings": [], "days": days,
+        return {"schemaVersion": 1, "publishedAt": now, "planSavedAt": now, "warnings": [], "days": days, "clocking": {"readAt": now, "in": 2, "accounted": 1, "notBooked": 1},
                 "jobs": [{"priority": "1", "name": self.job, "customer": "Example Ltd", "fat": "TBC", "ship": "TBC", "sat": "TBC",
                           "finish": "Done", "weeksLate": None, "status": "On time", "class": "ok", "colour": "A9D18E"}],
                 "people": [{"name": "Ann", "trade": "Wiring", "days": [{"v": "Available", "k": "free"}] * 28}]}
@@ -231,6 +237,7 @@ def main():
         page = visit(m)
         page.locator("#clocked td.nm", has_text="Zebedee").wait_for(timeout=15000)
         stored = page.evaluate("JSON.stringify(localStorage) + JSON.stringify(sessionStorage)")
+        check("not the TV: never asks for the TV's list", m.tv_asked == 0)
         check("manager: names shown, and never kept in the browser", "Zebedee" not in stored)
         m.names_status = 403
         read_again(page)
@@ -239,7 +246,7 @@ def main():
 
         # the TV
         m = Microsoft()
-        m.session, m.names_status = True, 200
+        m.session, m.names_status, m.tv_status = True, 200, 200
         page = visit(m, "?tv=1")
         page.locator("#jobs td.job", has_text="Teapot").wait_for(state="attached", timeout=15000)
         check("TV signs in by itself and stays on the TV view", page.url.startswith(HOME + "?tv=1") and m.prompts == ["none"], (page.url, m.prompts))
@@ -266,6 +273,12 @@ def main():
         page.wait_for_timeout(500)
         check("TV recovers by itself", not page.locator("#notices .bad").count())
         stored = page.evaluate("JSON.stringify(sessionStorage)")
+        check("TV: shows its own list", m.tv_asked > 0 and "Zelda" in page.locator("#s3 .names").inner_text(), m.tv_asked)
+        check("TV: the names are never kept in the browser", "Zelda" not in page.evaluate("JSON.stringify(localStorage) + JSON.stringify(sessionStorage)"))
+        m.tv_status = 403
+        read_again(page)
+        page.wait_for_timeout(1500)
+        check("TV refused its list: names go, the rest stays", "Zelda" not in page.content() and "Whisk" in jobs(page))
         check("TV: never asks for the names, even if it would be allowed them", m.names_asked == 0 and not page.locator("#managers").count())
         check("TV: the kept copy is removed afterwards", "Kettle" not in stored and "Whisk" not in stored)
         check("TV: no page errors or blocked requests", not page.problems, page.problems)

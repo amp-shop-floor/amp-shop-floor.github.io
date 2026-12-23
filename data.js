@@ -1,7 +1,7 @@
 // Gets the data: from SharePoint once the page is set up, or made-up data for trying it out.
 import { config } from './config.js';
 import { DataProblem, problemText } from './problem.js';
-import { makeClocking, makeSample } from './sample.js';
+import { makeClocking, makeSample, makeTvNames } from './sample.js';
 import { readFile, signIn } from './signin.js';
 
 const options = new URLSearchParams(location.search);
@@ -36,6 +36,7 @@ export async function getData(file, beforeLeaving) {
   // Otherwise made-up data. ?case= shows how a problem looks, for example ?case=old-plan
   const wanted = options.get('case') ?? '';
   if (problemText[wanted]) throw new DataProblem(wanted);
+  if (file === 'tv-names.json') return makeTvNames(new Date(), wanted);
   if (file === 'clocking.json') {
     if (wanted === 'not-manager') throw new DataProblem('no-access');
     return makeClocking(new Date(), wanted);
