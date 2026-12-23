@@ -6,7 +6,7 @@ export const config = {
   files: {                     // where each file is. The publisher's check_access prints the driveId
     'shopfloor.json': { driveId: 'b!CP5eBeDMckS_q3osPK8B-pvyHnGQXiVDrp0d5CZjTQ_RBKizgoXxQZl50P2EN6Oh', path: 'shopfloor.json' },
     // names, for Shop Floor Managers only: SharePoint refuses everyone else. Empty means it isn't set up yet
-    'clocking.json': { driveId: '', path: 'clocking.json' },
+    'clocking.json': { driveId: 'b!CP5eBeDMckS_q3osPK8B-pvyHnGQXiVDrp0d5CZjTQ-jh8RN7hggR624QjG39t0o', path: 'clocking.json' },
   },
   minutesBetweenSignInTries: 15,   // TV: how often to ask Microsoft again if the sign-in can't be renewed
 
