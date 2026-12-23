@@ -4,14 +4,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,
 header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem 1rem;background:var(--navy)}
 h1{font-size:1.2rem;margin:0}h2{font-size:1.1rem;margin:1.4rem 0 .5rem}
 .right{color:#dfe7f0;white-space:nowrap}
-.dots,.bar{display:none}
+.dots,.bar,#clock{display:none}
+#updated{font-weight:700}#updated.stopped{background:var(--red);color:#fff;padding:.2em .6em;border-radius:.3em}
 main{padding:0 1rem 1rem}
 #message{font-size:1.3rem;text-align:center;padding:15vh 1rem 1.5rem}
 #buttons{text-align:center}
 #buttons button{font:inherit;font-weight:bold;padding:.7em 1.6em;border:0;border-radius:6px;background:#2f6fd0;color:#fff;cursor:pointer}
 .empty .screen{visibility:hidden}
 #notices div{padding:.5rem 1rem;font-weight:700}
-#notices .bad{background:var(--red);color:#fff}#notices .warn{background:var(--amber);color:#111}
+#notices .bad,#notices .stopped{background:var(--red);color:#fff}#notices .warn{background:var(--amber);color:#111}
 footer{padding:.6rem 1rem;color:var(--mute);font-size:.85rem}
 
 /* both tables */
@@ -56,9 +57,11 @@ body:not(.tv) #who td:not(.nm):not(.tr){min-width:6.5em}
 .tv{height:100vh;overflow:hidden;display:flex;flex-direction:column;cursor:none}
 .tv header{height:7vh;padding:0 2vw;flex:none}.tv h1{font-size:2.6vh}.tv h2{display:none}
 .tv .right{display:flex;gap:2vw;align-items:center;font-size:2.2vh}
+.tv #updated{font-size:3vh}.tv #clock{display:inline;font-size:1.8vh;color:var(--mute)}
 .tv .dots{display:block}.dots span{display:inline-block;width:1.2vh;height:1.2vh;border-radius:50%;background:#6b7f99;margin-left:.6vh}.dots .on{background:#fff}
 .tv .bar{display:block;height:.6vh;background:#0b1118;flex:none}.bar i{display:block;height:100%;width:0;background:#5aa9ff}
 .tv #notices{flex:none}.tv #notices div{font-size:2.2vh;padding:.6vh 2vw}
+.tv #notices .stopped{font-size:6vh;line-height:1.15;padding:2vh 2vw;text-align:center;text-wrap:balance}
 .tv main{position:relative;flex:1;min-height:0;padding:0}
 .tv #message{font-size:4vh}
 .tv .screen{position:absolute;inset:0;padding:1vh 1.5vw 0;overflow:hidden;opacity:0;transition:opacity .8s}.tv .screen.on{opacity:1}

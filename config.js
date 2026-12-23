@@ -14,6 +14,7 @@ export const config = {
 
   planOldAfterDays: 8,         // warn when the plan hasn't been saved for this long
   publisherLateMinutes: 45,    // warn when nothing has been published for this long in working hours
+  readLateMinutes: 15,         // make the warning big when the page hasn't been able to read the data for this long
   workStart: 6,                // working hours, Monday to Friday (24-hour clock)
   workEnd: 18,
 };

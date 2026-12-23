@@ -40,7 +40,11 @@ same('Friday stop still counts on Sunday', workingMinutes(at(11, 12), at(13, 12)
 
 const base = { publishedAt: at(9, 10).toISOString(), planSavedAt: at(8, 10).toISOString(), warnings: [] };
 same('no warnings when all is well', notices(base, at(9, 10, 20), config), []);
-same('publisher stopped', notices(base, at(9, 11), config).map(n => n.level), ['bad']);
+same('publisher stopped', notices(base, at(9, 11), config).map(n => n.level), ['stopped']);
+const cantRead = since => ({ since, text: 'Why.' });
+same('one failed read is a small warning', notices(base, at(9, 10, 20), config, cantRead(at(9, 10, 15))).map(n => n.level), ['bad']);
+same('failing for 16 minutes is the big warning', notices(base, at(9, 10, 20), config, cantRead(at(9, 10, 4))).map(n => n.level), ['stopped']);
+same('stopped and failing is one warning', notices(base, at(9, 11), config, cantRead(at(9, 10, 58))).map(n => n.level), ['stopped']);
 same('plan is 8 days old', notices({ ...base, planSavedAt: at(1, 9).toISOString() }, at(9, 10), config).map(n => n.level), ['warn']);
 same('plan is 7 days old', notices({ ...base, planSavedAt: at(2, 9).toISOString() }, at(9, 10), config).length, 0);
 

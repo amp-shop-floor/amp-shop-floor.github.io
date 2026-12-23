@@ -72,8 +72,9 @@ function drawPeople(today) {
 }
 
 function drawNotices(now, haveDays) {
-  const list = data ? notices(data, now, config) : [];
-  if (data && problem) list.unshift({ level: 'bad', text: `Not updating since ${showTime(lastRead, now)}. ${problemText[problem]}` });
+  const list = data ? notices(data, now, config, problem && { since: lastRead, text: problemText[problem] }) : [];
+  $('updated').textContent = data ? `Updated ${showTime(data.publishedAt, now)}` : '';
+  $('updated').classList.toggle('stopped', list.some(n => n.level === 'stopped'));
   if (data && !haveDays) list.unshift({ level: 'bad', text: 'The data has no days for this week.' });
   $('notices').replaceChildren(...list.map(n => make('div', n.level, n.text)));
   $('message').hidden = Boolean(data);
@@ -83,7 +84,7 @@ function drawNotices(now, haveDays) {
   $('buttons').hidden = tv || !live || !(problem === 'signed-out' || wrongAccount);
   $('signin').textContent = wrongAccount ? 'Use a different account' : 'Sign in';
   $('age').textContent = data
-    ? `${madeUp ? 'Made-up data  |  ' : ''}Plan saved ${data.planSavedAt ? showTime(data.planSavedAt, now) : 'unknown'}  |  Updated ${showTime(data.publishedAt, now)}` : '';
+    ? `${madeUp ? 'Made-up data  |  ' : ''}Plan saved ${data.planSavedAt ? showTime(data.planSavedAt, now) : 'unknown'}` : '';
 }
 
 let haveDays = true, noticesDrawn = '';
@@ -176,8 +177,8 @@ function shrinkLongDays() {
 function fitAll() { screens.forEach(([id]) => fit(id)); shrinkLongDays(); }
 
 function tick() {
+  if (!tv) return;                          // phones and PCs have their own clock
   $('clock').textContent = new Date().toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-  if (!tv) return;
   const seconds = (Date.now() - shownAt) / 1000;
   $('progress').style.width = Math.min(100, seconds / config.secondsPerScreen * 100) + '%';
   if (seconds >= config.secondsPerScreen) show((current + 1) % screens.length);

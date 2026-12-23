@@ -65,10 +65,16 @@ export function showTime(value, now) {
 }
 
 // The warnings to show above the data, worst first: [{ level, text }]
-export function notices(data, now, config) {
+// "stopped" is the big one. failed is { since, text } when the page can't read the data, or null.
+export function notices(data, now, config, failed = null) {
   const list = [];
-  if (workingMinutes(new Date(data.publishedAt), now, config) > config.publisherLateMinutes) {
-    list.push({ level: 'bad', text: `The data has stopped updating. Last update: ${showTime(data.publishedAt, now)}.` });
+  const publisherLate = workingMinutes(new Date(data.publishedAt), now, config) > config.publisherLateMinutes;
+  const readLate = failed && now - failed.since > config.readLateMinutes * 60000;
+  if (publisherLate || readLate) {
+    const why = failed ? ` ${failed.text}` : '';
+    list.push({ level: 'stopped', text: `The data has stopped updating. Last update: ${showTime(data.publishedAt, now)}.${why}` });
+  } else if (failed) {
+    list.push({ level: 'bad', text: `Not updating since ${showTime(failed.since, now)}. ${failed.text}` });      // may only be a blip
   }
   if (!data.planSavedAt) {
     list.push({ level: 'warn', text: "Can't tell when the plan was last saved." });
