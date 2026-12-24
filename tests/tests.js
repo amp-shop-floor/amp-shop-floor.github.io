@@ -1,6 +1,6 @@
 // Open tests/tests.html in a browser to run these. All the data is made up.
 import { config } from '../config.js';
-import { clockingCounts, clockingPeople, countsForTv, daysToShow, looksRight, looksRightClocking, mondayOf, notices, pastSat, showDate, sinceTime, tvNames, workingMinutes } from '../logic.js';
+import { clockingCounts, clockingPeople, countsForTv, daysToShow, looksRight, looksRightClocking, mondayOf, notices, pastSat, showDate, sinceTime, tvPeople, workingMinutes } from '../logic.js';
 import { makeClocking, makeSample, makeTvNames } from '../sample.js';
 
 let failed = 0, count = 0;
@@ -59,15 +59,16 @@ same('names shown', clockingPeople(file, at(9, 10), config).people.length, 13);
 same('old names are taken down', clockingPeople(file, at(9, 10, 15), config), { since: file.readAt });
 same('closed for the day', clockingPeople(makeClocking(at(9, 20), 'clocking-closed'), at(9, 20), config), null);
 const wall = makeTvNames(at(9, 10), '');
-same('TV names shown', tvNames(wall, at(9, 10), config).names.length, 3);
-same('old TV names are taken down', tvNames(wall, at(9, 10, 15), config), null);
-same('TV names switched off', tvNames({ ...wall, open: false }, at(9, 10), config), null);
-same('nobody to name', tvNames({ ...wall, people: [] }, at(9, 10), config), null);
+same('TV names shown', tvPeople(wall, at(9, 10), config).length, 22);
+same('old TV names are taken down', tvPeople(wall, at(9, 10, 15), config), null);
+same('TV names switched off', tvPeople({ ...wall, open: false }, at(9, 10), config), null);
+same('nobody to name', tvPeople({ ...wall, people: [] }, at(9, 10), config), null);
 const everyone = { clocking: counts };
 same('the TV uses its own numbers', clockingCounts(countsForTv(everyone, { counts: { ...counts, in: 4 } }), at(9, 10), config).in, 4);
 same('an older TV file: everyone\'s numbers', clockingCounts(countsForTv(everyone, { people: [] }), at(9, 10), config).in, 5);
 same('the TV closed for the day', clockingCounts(countsForTv(everyone, { counts: null }), at(9, 10), config), null);
-same('no TV file', tvNames(null, at(9, 10), config), null);
+same('a list from before the change is ignored', tvPeople({ ...wall, people: ['Ann'] }, at(9, 10), config), null);
+same('no TV file', tvPeople(null, at(9, 10), config), null);
 same('since, today', sinceTime(at(9, 8, 5), at(9, 10)), '08:05');
 same('since, yesterday', sinceTime(at(8, 15), at(9, 10)), 'Tue 15:00');
 

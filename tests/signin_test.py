@@ -112,7 +112,8 @@ class Microsoft:
             if "/tv-names.json:/" in address:
                 self.tv_asked += 1
                 now = datetime.now(timezone.utc).isoformat()
-                return send({"schemaVersion": 1, "readAt": now, "open": True, "afterMinutes": 15, "people": ["Zelda"],
+                return send({"schemaVersion": 1, "readAt": now, "open": True,
+                             "people": [{"name": "Zelda", "doing": [{"kind": "nothing", "what": "", "where": ""}]}],
                              "counts": {"readAt": now, "in": 77, "accounted": 76, "notBooked": 1}}) if self.tv_status == 200 \
                     else send({}, self.tv_status)
             if "/clocking.json:/" in address:
@@ -274,7 +275,7 @@ def main():
         page.wait_for_timeout(500)
         check("TV recovers by itself", not page.locator("#notices .bad").count())
         stored = page.evaluate("JSON.stringify(sessionStorage)")
-        check("TV: shows its own list", m.tv_asked > 0 and "Zelda" in page.locator("#s3 .names").inner_text(), m.tv_asked)
+        check("TV: shows its own list", m.tv_asked > 0 and "Zelda" in page.locator("#s3 .wall").inner_text(), m.tv_asked)
         check("TV: the names are never kept in the browser", "Zelda" not in page.evaluate("JSON.stringify(localStorage) + JSON.stringify(sessionStorage)"))
         check("TV: shows its own numbers", "77" in page.locator("#s3 .tiles").inner_text())
         m.tv_status = 403

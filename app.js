@@ -3,7 +3,7 @@ import { config } from './config.js';
 import { getData, live, madeUp, ready, signIn } from './data.js';
 import { DataProblem, problemText } from './problem.js';
 import { clockingCounts, clockingPeople, countsForTv, dayLabel, daysToShow, isoDate, looksRight, looksRightClocking, notices, pastSat, showDate,
-  showTime, sinceTime, tvNames, weekday } from './logic.js';
+  showTime, sinceTime, tvPeople, weekday } from './logic.js';
 
 const $ = id => document.getElementById(id);
 const tv = new URLSearchParams(location.search).get('tv') === '1';
@@ -13,7 +13,7 @@ let data = null;          // the last good data
 let lastRead = null;      // when we last read it
 let problem = null;       // why the last read failed, or null
 let clocking = null;      // the managers' file. Never asked for on the TV
-let onTv = null;          // the TV's own short list of names. Only asked for on the TV
+let onTv = null;          // the wall's own list and numbers. Only asked for on the TV
 let refused = false;      // SharePoint said no to it, so this isn't a manager
 let drawnFor = '';        // the date the tables were drawn for
 
@@ -108,11 +108,35 @@ function drawCounts(now) {
   }));
   note.textContent = !counts ? '' : counts.since ? `Clocking not available since ${sinceTime(counts.since, now)}.`
     : (own ? 'Shop floor only. ' : '') + 'Accounted for means on a job, on other booked work, or at lunch.';
-  const list = tv && counts && !counts.since ? tvNames(onTv, now, config) : null;
-  const box = section.querySelector('.names');
-  box.hidden = !list;
-  box.classList.toggle('many', list?.names.length > 8);
-  box.replaceChildren(...(list ? [make('h3', '', `Not booked to anything for ${list.after} minutes or more`), ...list.names.map(n => make('span', '', n))] : []));
+  drawWall(tv && counts && !counts.since ? tvPeople(onTv, now, config) : null);
+}
+
+// The wall: everyone from A to Z, in two columns. "Not booked" looks no different from lunch, so nobody is singled out.
+function drawWall(people) {
+  const box = $('s3').querySelector('.wall');
+  box.hidden = !people;
+  $('s3').classList.toggle('listing', Boolean(people));
+  if (!people) return box.replaceChildren();
+  const half = Math.ceil(people.length / 2);
+  box.style.setProperty('--row', Math.min(6, 70 / half) + 'vh');
+  const colours = new Map(data.jobs.map(j => [j.name, j.colour]));
+  box.replaceChildren(...[people.slice(0, half), people.slice(half)].map(part => {
+    const table = make('table'), head = make('tr');
+    head.append(...['Name', 'Booked on', 'Doing'].map(h => make('th', '', h)));
+    table.append(head, ...part.map(person => {
+      const row = make('tr'), on = make('td');
+      on.append(...person.doing.map(d => {
+        const job = d.kind === 'job', item = make('span', job ? 'job' : d.kind === 'indirect' ? '' : 'plain'), bar = make('i');
+        if (job) colour(bar, colours.get(d.what));
+        item.append(bar, job || d.kind === 'indirect' ? d.what : d.kind === 'lunch' ? 'Lunch' : 'Not booked');
+        return item;
+      }));
+      const doing = [...new Set(person.doing.map(d => d.where || (d.kind === 'indirect' ? 'Other work' : '')).filter(Boolean))];
+      row.append(make('td', 'nm', person.name), on, make('td', 'plain', doing.join(', ')));
+      return row;
+    }));
+    return table;
+  }));
 }
 
 // Names, for Shop Floor Managers on their own device. The TV doesn't have this section at all.

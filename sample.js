@@ -79,10 +79,15 @@ export function makeClocking(now, wanted) {
 
 // The TV's file
 export function makeTvNames(now, wanted) {
-  const count = { 'tv-names-many': 14, 'tv-names-off': 0 }[wanted] ?? 3;
-  const people = Array.from({ length: count }, (_, n) => `${FIRST[(n * 5 + 1) % 12]} ${n < 12 ? 'Sample' : 'Placeholder'}`);
-  if (wanted === 'hostile') people[0] = '<img src=x onerror=alert(1)>';
+  const count = wanted === 'tv-names-many' ? 29 : 22, doing = ['Fitting', 'Electrical Wiring Up', 'Machining', 'Site work'];
+  const people = Array.from({ length: count }, (_, n) => {
+    const kind = n % 8 === 1 ? 'nothing' : n % 9 === 4 ? 'indirect' : n === 15 ? 'lunch' : 'job';
+    const one = { kind, what: { job: JOBS[n % 7][0], indirect: 'Site Maintenance', lunch: 'Lunch' }[kind] ?? '', where: kind === 'job' ? doing[n % 4] : '' };
+    return { name: `${FIRST[n % 12]} ${['Demo', 'Placeholder', 'Sample'][Math.floor(n / 12)]}`, doing: n === 6 ? [one, { ...one, what: 'Skillet' }] : [one] };
+  }).sort((a, b) => (a.name < b.name ? -1 : 1));
+  if (wanted === 'hostile') people[0].name = '<img src=x onerror=alert(1)>';
   const readAt = new Date(now - (wanted === 'clocking-old' ? 25 : 1) * 60000).toISOString();
-  const counts = wanted === 'clocking-closed' ? null : { readAt, in: Math.max(11, count), accounted: Math.max(11, count) - count, notBooked: count };
-  return { schemaVersion: 1, readAt, open: count > 0 && wanted !== 'clocking-closed', afterMinutes: 15, people, counts };
+  const open = !['clocking-closed', 'tv-names-off'].includes(wanted), none = people.filter(p => p.doing[0].kind === 'nothing').length;
+  const counts = wanted === 'clocking-closed' ? null : { readAt, in: count, accounted: count - none, notBooked: none };
+  return { schemaVersion: 1, readAt, open, people: open ? people : [], counts };
 }

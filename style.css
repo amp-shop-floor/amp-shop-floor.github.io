@@ -77,10 +77,15 @@ body:not(.tv) #who td:not(.nm):not(.tr){min-width:6.5em}
 .tv #s3{display:flex;flex-direction:column;justify-content:center;gap:4vh}.tv .tiles{gap:2vw;padding:0 1vw}
 .tv .tile{padding:7vh 1vw;border-radius:1.5vh}.tv .tile b{font-size:26vh;line-height:1}.tv .tile span{font-size:4vh}
 .tv .note{font-size:3vh;text-align:center;margin:0}
-.names{display:none}.tv .names:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;gap:2vh 2vw;padding:0 1vw}
-.names h3{flex-basis:100%;margin:0;text-align:center;font-size:3.4vh;color:var(--amber)}
-.names span{background:var(--amber);color:#111;font-weight:700;font-size:5.5vh;padding:1vh 2vw;border-radius:1vh}.names.many span{font-size:3.8vh;padding:.8vh 1.4vw}
-.tv #s3:has(.names:not([hidden])) .tile{padding:3vh 1vw}.tv #s3:has(.names:not([hidden])) .tile b{font-size:17vh}
+.wall{display:none}.tv .wall:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 3vw;padding:0 1vw}
+.wall table{width:100%;table-layout:fixed;border-collapse:collapse;align-self:start}.wall th{text-align:left;color:var(--mute);font-size:2.1vh;padding:.6vh .6vw;border-bottom:2px solid var(--line)}
+.wall th:nth-child(1){width:34%}.wall th:nth-child(2){width:38%}
+.wall td{height:var(--row);padding:0 .6vw;border-bottom:1px solid var(--line);font-size:calc(var(--row)*.48);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wall .nm,.wall .job{font-weight:700}.wall .plain{color:var(--mute)}.wall td.plain{font-size:calc(var(--row)*.38)}.wall span+span{margin-left:1vw}
+.wall i{display:inline-block;width:.6vw;height:1.1em;margin-right:.7vw;vertical-align:-.2em;border-radius:2px}.wall span+span i:not([style]){display:none}
+.tv #s3.listing{justify-content:flex-start;gap:0}.tv .listing .note{position:fixed;left:2vw;bottom:1vh;font-size:1.7vh}
+.tv .listing .tiles{justify-content:center;gap:5vw;padding:1.6vh 0 .8vh}.tv .listing .tile{flex:none;display:flex;align-items:baseline;gap:.6vw;padding:0;background:none}
+.tv .listing .tile b{font-size:4vh;color:inherit}.tv .listing .tile span{font-size:3vh;color:var(--mute)}
 .tv footer{flex:none;height:3vh;padding:0 1.5vw;font-size:1.6vh;line-height:3vh;text-align:right}
 .tv table{table-layout:fixed}
 .tv #jobs th{font-size:.8em;padding:.8vh .5vw}.tv #jobs td{padding:.35em .5vw}
