@@ -2,7 +2,7 @@
 import { config } from './config.js';
 import { getData, live, madeUp, ready, signIn } from './data.js';
 import { DataProblem, problemText } from './problem.js';
-import { clockingCounts, clockingPeople, dayLabel, daysToShow, isoDate, looksRight, looksRightClocking, notices, pastSat, showDate,
+import { clockingCounts, clockingPeople, countsForTv, dayLabel, daysToShow, isoDate, looksRight, looksRightClocking, notices, pastSat, showDate,
   showTime, sinceTime, tvNames, weekday } from './logic.js';
 
 const $ = id => document.getElementById(id);
@@ -93,7 +93,8 @@ function drawNotices(now, haveDays) {
 
 // Three numbers, for everyone. No names here.
 function drawCounts(now) {
-  const counts = clockingCounts(data, now, config);
+  const own = tv && data && onTv && 'counts' in onTv;
+  const counts = clockingCounts(tv && data ? countsForTv(data, onTv) : data, now, config);
   const section = $('s3'), note = section.querySelector('.note');
   section.hidden = !counts;
   document.querySelector('.dots').lastElementChild.hidden = !counts;
@@ -106,7 +107,7 @@ function drawCounts(now) {
     return tile;
   }));
   note.textContent = !counts ? '' : counts.since ? `Clocking not available since ${sinceTime(counts.since, now)}.`
-    : 'Accounted for means on a job, on other booked work, or at lunch.';
+    : (own ? 'Shop floor only. ' : '') + 'Accounted for means on a job, on other booked work, or at lunch.';
   const list = tv && counts && !counts.since ? tvNames(onTv, now, config) : null;
   const box = section.querySelector('.names');
   box.hidden = !list;

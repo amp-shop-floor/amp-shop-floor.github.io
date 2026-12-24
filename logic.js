@@ -104,6 +104,9 @@ export function clockingCounts(data, now, config) {
   return { in: c.in, accounted: c.accounted, notBooked: c.notBooked };
 }
 
+// The wall has numbers of its own, without the people who aren't on the shop floor. An older file has none, so use everyone's.
+export const countsForTv = (data, file) => (file && 'counts' in file ? { clocking: file.counts } : data);
+
 // The managers' list, in the same way: null, { since } or { people }
 export function clockingPeople(file, now, config) {
   if (!file?.open) return null;

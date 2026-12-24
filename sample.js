@@ -83,5 +83,6 @@ export function makeTvNames(now, wanted) {
   const people = Array.from({ length: count }, (_, n) => `${FIRST[(n * 5 + 1) % 12]} ${n < 12 ? 'Sample' : 'Placeholder'}`);
   if (wanted === 'hostile') people[0] = '<img src=x onerror=alert(1)>';
   const readAt = new Date(now - (wanted === 'clocking-old' ? 25 : 1) * 60000).toISOString();
-  return { schemaVersion: 1, readAt, open: count > 0 && wanted !== 'clocking-closed', afterMinutes: 15, people };
+  const counts = wanted === 'clocking-closed' ? null : { readAt, in: Math.max(11, count), accounted: Math.max(11, count) - count, notBooked: count };
+  return { schemaVersion: 1, readAt, open: count > 0 && wanted !== 'clocking-closed', afterMinutes: 15, people, counts };
 }
